@@ -224,10 +224,15 @@ final class KeyMods {
         return false;   // the plain click's rows (carving recipes) still come from the data
     }
 
-    /** Drekki Rancher's DrekkiInteract, in its order: food it eats now feeds; at work a sneak click opens it; an empty hand's
-     *  sneak click pets; a saddled Mature takes its owner on a plain click; else a plain click opens its screen. */
+    /** Drekki Rancher's DrekkiInteract, in its order: an abandoned stable's stray (0.9.0+ `wild()`) is tamed by food of its
+     *  diet; food it eats now feeds; at work a sneak click opens it; an empty hand's sneak click pets; a saddled Mature takes
+     *  its owner on a plain click; else a plain click opens its screen. */
     static void drekki(List<KeyRules.Row> rows, LocalPlayer p, Entity d, net.minecraft.world.item.ItemStack hand) {
-        if (!Reflect.bool(Reflect.call(d, "live"))) return;
+        if (!Reflect.bool(Reflect.call(d, "live"))) {
+            if (Reflect.bool(Reflect.call(d, "wild")) && Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.life.Vitals", "eats", d, hand)))
+                KeyRules.add(rows, "Tame", "key.use");
+            return;
+        }
         boolean mine = p.getUUID().equals(Reflect.call(d, "owner")), ghost = Reflect.bool(Reflect.call(d, "ghost"));
         int job = Reflect.call(d, "job") instanceof Integer j ? j : 0;
         String interact = "dev.frosthaven.ranchercompanion.entity.DrekkiInteract";
