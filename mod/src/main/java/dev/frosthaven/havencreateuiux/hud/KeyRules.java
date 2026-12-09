@@ -462,7 +462,7 @@ final class KeyRules {
                         && !(e instanceof net.minecraft.world.entity.monster.Creeper), dist * dist);
         if (mob != null) {
             for (Entity d : p.level().getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(range),
-                    e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("rancher_companion:drekki") && p.getUUID().equals(Reflect.call(e, "owner"))))
+                    e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("rancher_companion:drekki") && p.getUUID().equals(Reflect.call(e, "keeper"))))   // the drekki out with this player (own, taken out, borrowed: Follow.withOwner)
                 if (Reflect.num(Reflect.call(d, "stage"), 3f) < 2) return null;   // "too young": the order does nothing
             return "Attack";
         }

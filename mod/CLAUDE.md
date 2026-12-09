@@ -242,7 +242,11 @@ digit glyphs at 1.6x: ALT, CTRL, SHIFT, SPACE, M1 left, M2 right, M3 middle, M4,
   or a keymap import show at once; an unbound key drops its row.
 - Every row names real key mappings by id, looked up in `options.keyMappings`; a missing or unbound mapping drops the row
   ("key hints: <id> is unbound" once in the log). Each rule is the mod's own condition, read from its code:
-  Drekki Rancher `DrekkiInteract` (feed, ride, pet, open; inventory key while riding; whistle use / sneak use), Easy
+  Drekki Rancher `DrekkiInteract` (feed, ride, pet, open, hat, Potion of Horizons; each with its group from
+  `Access.may(player, drekki, Group)`, 0.11.2: Manage opens the screen, a borrower has Care and Handle; inventory key while
+  riding; whistle use / sneak use, the attack check on the drekki's `keeper`), its bag on Sophisticated's open-backpack
+  key (`SophKeys`, `Access.mayBag`: owner, Manage, borrower), the nest's Hatch / Take egg (`Nest.takeEgg`, `Access.mayEgg`)
+  and troughs or a mailbox linked to one's own hatchery (`TroughLinks.tunes`), Easy
   Villagers `VillagerEvents.arePickupConditionsMet` (shown as sneak + use while its client config `sneak_pick_up` is on, else its key), Create `IWrenchable` with `create:wrench`, AE2 `IPartItem` on
   `ae2:cable_bus` with `key.ae2.part_placement_opposite`, block entities that are `MenuProvider` (Open), Mekanism
   `IModeItem.supportsSlotType` per slot (item mode, head/chest/legs/feet modes) and `IModuleContainerItem` (module

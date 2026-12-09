@@ -224,9 +224,13 @@ final class KeyMods {
         return false;   // the plain click's rows (carving recipes) still come from the data
     }
 
-    /** Drekki Rancher's DrekkiInteract, in its order: an abandoned stable's stray (0.9.0+ `wild()`) is tamed by food of its
-     *  diet; food it eats now feeds; at work a sneak click opens it; an empty hand's sneak click pets; a saddled Mature takes
-     *  its owner on a plain click; else a plain click opens its screen. */
+    /** Drekki Rancher's DrekkiInteract (0.11.2), in its order, each with its permission group (`Access.may(player,
+     *  drekki, Group)`: owner, a grant, or a borrower's Care and Handle): an abandoned stable's stray (0.9.0+ `wild()`) is
+     *  tamed by food of its diet; anyone's empty-hand sneak click pets; a hat goes on (Handle); the Potion of Horizons (its
+     *  owner); food it eats now feeds (Care); a saddled Mature takes a Handle player on a plain click; the screen opens for
+     *  Handle, Owner rights or Manage. At work (onEntityInteractSpecific) a plain click feeds (Care), a sneak click opens
+     *  the screen (Handle, Owner rights), anyone else's empty-hand sneak click pets. Sophisticated's open-backpack key
+     *  opens a worn bag for `Access.mayBag` (owner, Manage, its borrower; SophKeys). */
     static void drekki(List<KeyRules.Row> rows, LocalPlayer p, Entity d, net.minecraft.world.item.ItemStack hand) {
         if (!Reflect.bool(Reflect.call(d, "live"))) {
             if (Reflect.bool(Reflect.call(d, "wild")) && Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.life.Vitals", "eats", d, hand)))
@@ -234,14 +238,55 @@ final class KeyMods {
             return;
         }
         boolean mine = p.getUUID().equals(Reflect.call(d, "owner")), ghost = Reflect.bool(Reflect.call(d, "ghost"));
+        boolean care = drekkiMay(p, d, "CARE", mine), handle = drekkiMay(p, d, "HANDLE", mine);
+        boolean ownerRights = drekkiMay(p, d, "OWNER", mine), manage = drekkiMay(p, d, "MANAGE", mine);
         int job = Reflect.call(d, "job") instanceof Integer j ? j : 0;
         String interact = "dev.frosthaven.ranchercompanion.entity.DrekkiInteract";
-        if (mine && !ghost && Reflect.bool(Reflect.callStatic(interact, "handFeeds", d, hand))) { KeyRules.add(rows, "Feed", "key.use"); return; }
-        if (job > 0) { if (mine) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use"); return; }
-        boolean opens = mine && Reflect.bool(Reflect.callStatic(interact, "opensScreen", hand));
-        boolean ride = opens && Reflect.bool(Reflect.call(d, "rideable")) && !d.isVehicle() && !p.isPassenger();
-        if (opens) KeyRules.add(rows, ride ? "Ride" : "Drekki inventory", "key.use");
-        if (hand.isEmpty() && !ghost) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
-        else if (ride) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");   // only when use rides: else use already opens it
+        boolean feeds = care && !ghost && Reflect.bool(Reflect.callStatic(interact, "handFeeds", d, hand));
+        boolean pets = hand.isEmpty() && !ghost;
+        bag(rows, p, d);
+        if (job > 0) {
+            if (feeds) KeyRules.add(rows, "Feed", "key.use");
+            if (handle || ownerRights) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
+            else if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
+            return;
+        }
+        if (handle && !ghost && Reflect.callStatic("dev.frosthaven.ranchercompanion.item.DrekkiItems", "hatIndex", hand) instanceof Integer h && h > 0) {
+            KeyRules.add(rows, "Put on hat", "key.use");
+            return;
+        }
+        if (mine && !ghost && Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.item.DrekkiPotions", "horizons", hand))) {
+            KeyRules.add(rows, "Give potion", "key.use");
+            return;
+        }
+        if (feeds) { KeyRules.add(rows, "Feed", "key.use"); return; }
+        boolean opensScreen = Reflect.bool(Reflect.callStatic(interact, "opensScreen", hand));
+        boolean ride = handle && opensScreen && Reflect.bool(Reflect.call(d, "rideable")) && !d.isVehicle() && !p.isPassenger();
+        boolean screen = (handle || ownerRights || manage) && opensScreen;
+        if (ride || screen) KeyRules.add(rows, ride ? "Ride" : "Drekki inventory", "key.use");
+        if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
+        else if (ride && screen) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");   // only when use rides: else use already opens it
+    }
+
+    /** Drekki Rancher's SophKeys: Sophisticated's open-backpack key, looking at a drekki that wears a bag, opens that bag
+     *  for a player `Access.mayBag` allows (0.11.2: owner, Manage, its borrower). */
+    private static void bag(List<KeyRules.Row> rows, LocalPlayer p, Entity d) {
+        if (!(Reflect.call(d, "bag") instanceof Integer b) || b == 0) return;
+        if (Reflect.cls("dev.frosthaven.ranchercompanion.compat.sophisticated.client.SophKeys") == null) return;
+        if (Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.ranch.Access", "mayBag", p, d))) KeyRules.add(rows, "Drekki bag", "key.sophisticatedbackpacks.open_backpack");
+    }
+
+    /** Drekki Rancher's `Access.may(player, drekki, Group)` (the client asks its held grants and the drekki's synced
+     *  deal); a Drekki Rancher without Access or that group: owner only. */
+    private static boolean drekkiMay(LocalPlayer p, Entity d, String group, boolean mine) {
+        Class<?> g = Reflect.cls("dev.frosthaven.ranchercompanion.ranch.Access$Group");
+        if (g == null || !g.isEnum()) return mine;
+        try {
+            @SuppressWarnings({"unchecked", "rawtypes"}) Object v = Enum.valueOf((Class) g, group);
+            return Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.ranch.Access", "may", p, d, v));
+        } catch (IllegalArgumentException e) {
+            HudLog.once("drekki group:" + group, "key hints: Drekki Rancher has no permission group {}", group);
+            return mine;
+        }
     }
 }

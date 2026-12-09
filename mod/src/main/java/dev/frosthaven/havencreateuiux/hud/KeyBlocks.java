@@ -208,7 +208,8 @@ final class KeyBlocks {
 
     /** Drekki Rancher's HatcheryBlock: an Intriguing Egg goes in the nest, a dye of another colour recolours it; any other
      *  hand: on the nest (top face) with a ready egg it hatches, with an egg not ready yet and an empty hand it takes the
-     *  egg back (Drekki Rancher 0.8.4), else its screen opens. */
+     *  egg back (Drekki Rancher 0.8.4), else its screen opens. Hatching and taking need `Access.mayEgg` (the egg's owner or
+     *  Manage; refused: no row). Troughs or a mailbox in hand link to the owner's hatchery (TroughLinks.tunes). */
     static void hatchery(List<KeyRules.Row> rows, Minecraft mc, ItemStack hand, net.minecraft.world.level.block.state.BlockState state, BlockHitResult bh) {
         if (KeyRules.id(hand).equals("rancher_companion:intriguing_egg")) { KeyRules.add(rows, "Place egg", "key.use"); return; }
         if (hand.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
@@ -216,11 +217,23 @@ final class KeyBlocks {
             if (color.isEmpty() || !Integer.valueOf(dye.getDyeColor().getId() + 1).equals(state.getValue(color.get()))) { KeyRules.add(rows, "Dye", "key.use"); return; }
         }
         var be = mc.level.getBlockEntity(bh.getBlockPos());
+        if (Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.block.TroughLinks", "tunes", hand))) {
+            if (be != null && mc.player.getUUID().equals(Reflect.call(be, "owner"))) KeyRules.add(rows, "Link to hatchery", "key.use");
+            return;
+        }
         boolean egg = bh.getDirection() == net.minecraft.core.Direction.UP && be != null && Reflect.bool(Reflect.call(be, "hasEgg"));
         boolean ready = egg && Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.look.Incubation", "ready", Reflect.call(be, "incubation")));
-        /* taking it back: a takeEgg in Ranch (0.8.4+); an older Drekki Rancher opens the screen there */
-        boolean take = egg && !ready && hand.isEmpty() && Reflect.method(Reflect.cls("dev.frosthaven.ranchercompanion.ranch.Ranch"), "takeEgg", 2) != null;
-        KeyRules.add(rows, ready ? "Hatch" : take ? "Take egg" : "Open", "key.use");
+        /* taking it back: Nest.takeEgg (0.10+; Ranch.takeEgg 0.8.4 to 0.9); an older Drekki Rancher opens the screen there */
+        boolean take = egg && !ready && hand.isEmpty() && (Reflect.method(Reflect.cls("dev.frosthaven.ranchercompanion.ranch.Nest"), "takeEgg", 2) != null
+                || Reflect.method(Reflect.cls("dev.frosthaven.ranchercompanion.ranch.Ranch"), "takeEgg", 2) != null);
+        if (ready || take) {
+            Object mayEgg = Reflect.callStatic("dev.frosthaven.ranchercompanion.ranch.Access", "mayEgg", mc.player, Reflect.call(be, "eggOwner"),
+                    net.minecraft.core.GlobalPos.of(mc.level.dimension(), bh.getBlockPos()));
+            if (mayEgg instanceof Boolean ok && !ok) return;   // refused ("Ask <owner> for Manage here"): no row
+            KeyRules.add(rows, ready ? "Hatch" : "Take egg", "key.use");
+            return;
+        }
+        KeyRules.add(rows, "Open", "key.use");
     }
 
     /** Diagonal Fences / Walls / Windows (their Diagonal Blocks library, DiagonalBlockHandler.onUseBlock): sneak-use with an
