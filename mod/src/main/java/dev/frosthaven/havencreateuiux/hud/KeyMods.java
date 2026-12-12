@@ -228,9 +228,11 @@ final class KeyMods {
      *  drekki, Group)`: owner, a grant, or a borrower's Care and Handle): an abandoned stable's stray (0.9.0+ `wild()`) is
      *  tamed by food of its diet; anyone's empty-hand sneak click pets; a hat goes on (Handle); the Potion of Horizons (its
      *  owner); food it eats now feeds (Care); a saddled Mature takes a Handle player on a plain click; the screen opens for
-     *  Handle, Owner rights or Manage. At work (onEntityInteractSpecific) a plain click feeds (Care), a sneak click opens
-     *  the screen (Handle, Owner rights), anyone else's empty-hand sneak click pets. Sophisticated's open-backpack key
-     *  opens a worn bag for `Access.mayBag` (owner, Manage, its borrower; SophKeys). */
+     *  Handle, Owner rights or Manage. At work (onEntityInteractSpecific, 0.11.8): a plain click feeds (Care), else opens
+     *  the screen (Handle, Owner rights) unless the job is Create's (`DrekkiInteract.createJob`: Create keeps that click);
+     *  anyone's empty-hand sneak click pets; a sneak click with an item opens the screen (Handle, Owner rights). Before
+     *  0.11.8 (no createJob) a sneak click opened the screen for Handle and Owner rights and petted for anyone else.
+     *  Sophisticated's open-backpack key opens a worn bag for `Access.mayBag` (owner, Manage, its borrower; SophKeys). */
     static void drekki(List<KeyRules.Row> rows, LocalPlayer p, Entity d, net.minecraft.world.item.ItemStack hand) {
         if (!Reflect.bool(Reflect.call(d, "live"))) {
             if (Reflect.bool(Reflect.call(d, "wild")) && Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.life.Vitals", "eats", d, hand)))
@@ -246,9 +248,16 @@ final class KeyMods {
         boolean pets = hand.isEmpty() && !ghost;
         bag(rows, p, d);
         if (job > 0) {
+            boolean opens = handle || ownerRights;
             if (feeds) KeyRules.add(rows, "Feed", "key.use");
-            if (handle || ownerRights) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
-            else if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
+            if (!(Reflect.callStatic(interact, "createJob", job) instanceof Boolean create)) {  /* Drekki Rancher before 0.11.8 */
+                if (opens) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
+                else if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
+                return;
+            }
+            if (!feeds && opens && !create && Reflect.bool(Reflect.callStatic(interact, "opensScreen", hand))) KeyRules.add(rows, "Drekki inventory", "key.use");
+            if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
+            else if (opens) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
             return;
         }
         if (handle && !ghost && Reflect.callStatic("dev.frosthaven.ranchercompanion.item.DrekkiItems", "hatIndex", hand) instanceof Integer h && h > 0) {
