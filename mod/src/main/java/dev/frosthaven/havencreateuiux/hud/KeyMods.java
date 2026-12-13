@@ -230,7 +230,8 @@ final class KeyMods {
      *  owner); food it eats now feeds (Care); a saddled Mature takes a Handle player on a plain click; the screen opens for
      *  Handle, Owner rights or Manage. At work (onEntityInteractSpecific, 0.11.8): a plain click feeds (Care), else opens
      *  the screen (Handle, Owner rights) unless the job is Create's (`DrekkiInteract.createJob`: Create keeps that click);
-     *  anyone's empty-hand sneak click pets; a sneak click with an item opens the screen (Handle, Owner rights). Before
+     *  anyone's empty-hand sneak click pets; a sneak click with an item opens the screen (Handle, Owner rights). The hint
+     *  names the screen once (1.7.9): the plain click where it opens it, else the sneak click; Feed takes the plain row. Before
      *  0.11.8 (no createJob) a sneak click opened the screen for Handle and Owner rights and petted for anyone else.
      *  Sophisticated's open-backpack key opens a worn bag for `Access.mayBag` (owner, Manage, its borrower; SophKeys). */
     static void drekki(List<KeyRules.Row> rows, LocalPlayer p, Entity d, net.minecraft.world.item.ItemStack hand) {
@@ -255,9 +256,12 @@ final class KeyMods {
                 else if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
                 return;
             }
-            if (!feeds && opens && !create && Reflect.bool(Reflect.callStatic(interact, "opensScreen", hand))) KeyRules.add(rows, "Drekki inventory", "key.use");
+            /* the screen shows once: on the plain click where that click opens it (not Create's, an item without its own
+               use), and not under Feed; else on the sneak click with an item (Create's job, a name tag or lead) */
+            boolean plain = !create && Reflect.bool(Reflect.callStatic(interact, "opensScreen", hand));
+            if (!feeds && opens && plain) KeyRules.add(rows, "Drekki inventory", "key.use");
             if (pets) KeyRules.add(rows, "Pet", "key.sneak", "key.use");
-            else if (opens) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
+            else if (opens && !plain) KeyRules.add(rows, "Drekki inventory", "key.sneak", "key.use");
             return;
         }
         if (handle && !ghost && Reflect.callStatic("dev.frosthaven.ranchercompanion.item.DrekkiItems", "hatIndex", hand) instanceof Integer h && h > 0) {
