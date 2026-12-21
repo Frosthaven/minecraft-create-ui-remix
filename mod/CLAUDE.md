@@ -247,7 +247,12 @@ digit glyphs at 1.6x: ALT, CTRL, SHIFT, SPACE, M1 left, M2 right, M3 middle, M4,
   riding; whistle use / sneak use, the attack check on the drekki's `keeper`; at work, 0.11.8: use opens the screen unless
   `DrekkiInteract.createJob`, sneak + use pets with an empty hand, else opens it; without createJob the 0.11.7 rows), its bag on Sophisticated's open-backpack
   key (`SophKeys`, `Access.mayBag`: owner, Manage, borrower), the nest's Hatch / Take egg (`Nest.takeEgg`, `Access.mayEgg`)
-  and troughs or a mailbox linked to one's own hatchery (`TroughLinks.tunes`), Easy
+  and troughs linked to one's own hatchery (`TroughLinks.tunes`); the mailbox and the adventure board (1.7.10,
+  `KeyBlocks.drekkiOpen`; the board's parts read the master through `AdventureBoardBlock.entity`; a board only while
+  `AdventureClient.mayOpen(pos)`) Open, and Dye on every drekki block only for its owner or on an unowned one
+  (`drekkiDye`, as their `useItemOn`); the Guild Invitation Certificate's Join the guild while held and not
+  `AdventureClient.member()` (KeyRules, no data row; a Drekki Rancher without AdventureClient: both shown); a decorative
+  tombstone (`showsRecord` false: crafted, or its drekki came back) shows Light candle for Pay Respects, Easy
   Villagers `VillagerEvents.arePickupConditionsMet` (shown as sneak + use while its client config `sneak_pick_up` is on, else its key), Create `IWrenchable` with `create:wrench`, AE2 `IPartItem` on
   `ae2:cable_bus` with `key.ae2.part_placement_opposite`, block entities that are `MenuProvider` (Open), Mekanism
   `IModeItem.supportsSlotType` per slot (item mode, head/chest/legs/feet modes) and `IModuleContainerItem` (module

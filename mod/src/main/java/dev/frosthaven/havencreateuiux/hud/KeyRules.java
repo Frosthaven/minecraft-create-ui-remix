@@ -151,10 +151,20 @@ final class KeyRules {
                 // Create's mechanical crafter (KeyCreate.crafter)
             } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.HatcheryBlock")) {
                 KeyBlocks.hatchery(rows, mc, hand, state, bh);
+            } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.MailboxBlock")
+                    || Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.AdventureBoardBlock")) {
+                KeyBlocks.drekkiOpen(rows, mc, p, hand, state, bh);   // Drekki Rancher's mailbox and adventure board: Open, Dye
+            } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.TroughBlock")
+                    && Boolean.FALSE.equals(KeyBlocks.drekkiDye(mc, hand, state, Reflect.call(mc.level.getBlockEntity(bh.getBlockPos()), "owner")))) {
+                // another owner's trough refuses the dye (TroughBlock.useItemOn: FAIL): no row
             } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.TombstoneBlock")) {
                 // Drekki Rancher's tombstone: its own data rows only (Pay Respects with flint and steel, Put out candle,
-                // Open), so the general flint and steel words ("Start fire") never take its place
-                KeyData.rows(rows, mc, p, hand, state, bh);
+                // Open), so the general flint and steel words ("Start fire") never take its place. A decorative one (crafted,
+                // or its drekki came back: no record, `showsRecord` false) only lights its candle: Light candle, no rebirth.
+                List<Row> tomb = new ArrayList<>();
+                KeyData.rows(tomb, mc, p, hand, state, bh);
+                boolean decor = Reflect.call(mc.level.getBlockEntity(bh.getBlockPos()), "showsRecord") instanceof Boolean rec && !rec;
+                for (Row r : tomb) if (decor && r.label().equals("Pay Respects")) add(rows, "Light candle", "key.use"); else rows.add(r);
             } else if (KeyBlocks.farm(rows, mc, p, hand, state, bh)) {
                 // farm and tool words; on a block with a screen the item acts only while sneaking (KeyBlocks.farm)
             } else if (KeyBlocks.seatWord(mc, p, hand, state, bh) instanceof String seatWord) {
@@ -332,6 +342,10 @@ final class KeyRules {
                 add(rows, "Stay / follow", "key.use");   // WhistleItem.use
                 String order = whistleOrder(p);
                 if (order != null) add(rows, order, "key.sneak", "key.use");
+            } else if (id.equals("rancher_companion:guild_certificate")) {
+                // GuildCertificateItem.use: joins the guild; a member's use does nothing (AdventureClient.member; a Drekki
+                // Rancher without it: shown). No data row, so a member gets none from the item data either.
+                if (!(Reflect.callStatic("dev.frosthaven.ranchercompanion.client.AdventureClient", "member") instanceof Boolean m && m)) add(rows, "Join the guild", "key.use");
             }
             if (rows.isEmpty()) KeyMods.held(rows, p, s);       // Sophisticated backpack, Create sandpaper
             KeyColonies.held(rows, s);                           // MineColonies: hut items, scrolls (held use), the hammer

@@ -209,14 +209,12 @@ final class KeyBlocks {
     /** Drekki Rancher's HatcheryBlock: an Intriguing Egg goes in the nest, a dye of another colour recolours it; any other
      *  hand: on the nest (top face) with a ready egg it hatches, with an egg not ready yet and an empty hand it takes the
      *  egg back (Drekki Rancher 0.8.4), else its screen opens. Hatching and taking need `Access.mayEgg` (the egg's owner or
-     *  Manage; refused: no row). Troughs or a mailbox in hand link to the owner's hatchery (TroughLinks.tunes). */
+     *  Manage; refused: no row). Troughs in hand link to the owner's hatchery (TroughLinks.tunes). */
     static void hatchery(List<KeyRules.Row> rows, Minecraft mc, ItemStack hand, net.minecraft.world.level.block.state.BlockState state, BlockHitResult bh) {
         if (KeyRules.id(hand).equals("rancher_companion:intriguing_egg")) { KeyRules.add(rows, "Place egg", "key.use"); return; }
-        if (hand.getItem() instanceof net.minecraft.world.item.DyeItem dye) {
-            var color = state.getProperties().stream().filter(pr -> pr.getName().equals("color")).findFirst();
-            if (color.isEmpty() || !Integer.valueOf(dye.getDyeColor().getId() + 1).equals(state.getValue(color.get()))) { KeyRules.add(rows, "Dye", "key.use"); return; }
-        }
         var be = mc.level.getBlockEntity(bh.getBlockPos());
+        Boolean dye = drekkiDye(mc, hand, state, Reflect.call(be, "owner"));
+        if (dye != null) { if (dye) KeyRules.add(rows, "Dye", "key.use"); return; }
         if (Reflect.bool(Reflect.callStatic("dev.frosthaven.ranchercompanion.block.TroughLinks", "tunes", hand))) {
             if (be != null && mc.player.getUUID().equals(Reflect.call(be, "owner"))) KeyRules.add(rows, "Link to hatchery", "key.use");
             return;
@@ -234,6 +232,33 @@ final class KeyBlocks {
             return;
         }
         KeyRules.add(rows, "Open", "key.use");
+    }
+
+    /** Drekki Rancher's mailbox and adventure board (MailboxBlock, AdventureBoardBlock; the board's six parts share the
+     *  master's block entity, `AdventureBoardBlock.entity`): a dye of another color dyes it (drekkiDye); any other hand
+     *  opens it (the player's own mail; the board for its owner, the Adventure right or colony hut access). A board the
+     *  player may not open shows no row (`AdventureClient.mayOpen(pos)`, any part; a Drekki Rancher without it: shown).
+     *  Sneaking with an item skips the block's use (vanilla): no row. */
+    static void drekkiOpen(List<KeyRules.Row> rows, Minecraft mc, LocalPlayer p, ItemStack hand, net.minecraft.world.level.block.state.BlockState state, BlockHitResult bh) {
+        if (p.isSecondaryUseActive() && !(hand.isEmpty() && p.getOffhandItem().isEmpty())) return;
+        boolean board = Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.AdventureBoardBlock");
+        if (board && Reflect.callStatic("dev.frosthaven.ranchercompanion.client.AdventureClient", "mayOpen", bh.getBlockPos()) instanceof Boolean may && !may) return;
+        Object be = board
+                ? Reflect.callStatic("dev.frosthaven.ranchercompanion.block.AdventureBoardBlock", "entity", mc.level, bh.getBlockPos(), state)
+                : mc.level.getBlockEntity(bh.getBlockPos());
+        Boolean dye = drekkiDye(mc, hand, state, Reflect.call(be, "owner"));
+        if (dye != null) { if (dye) KeyRules.add(rows, "Dye", "key.use"); return; }
+        KeyRules.add(rows, "Open", "key.use");
+    }
+
+    /** Drekki Rancher's dye rule on its leather and trim blocks (hatchery, trough, mailbox, adventure board useItemOn): a
+     *  dye of another color dyes it for its owner, an unowned one for anyone (true); another owner's fails (false: no
+     *  row, no other use). Null when the hand holds no dye or the block has that color already (the click passes on). */
+    static Boolean drekkiDye(Minecraft mc, ItemStack hand, net.minecraft.world.level.block.state.BlockState state, Object owner) {
+        if (!(hand.getItem() instanceof net.minecraft.world.item.DyeItem dye)) return null;
+        var color = state.getProperties().stream().filter(pr -> pr.getName().equals("color")).findFirst();
+        if (color.isPresent() && Integer.valueOf(dye.getDyeColor().getId() + 1).equals(state.getValue(color.get()))) return null;
+        return owner == null || mc.player.getUUID().equals(owner);
     }
 
     /** Diagonal Fences / Walls / Windows (their Diagonal Blocks library, DiagonalBlockHandler.onUseBlock): sneak-use with an
