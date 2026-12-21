@@ -157,6 +157,8 @@ final class KeyRules {
             } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.TroughBlock")
                     && Boolean.FALSE.equals(KeyBlocks.drekkiDye(mc, hand, state, Reflect.call(mc.level.getBlockEntity(bh.getBlockPos()), "owner")))) {
                 // another owner's trough refuses the dye (TroughBlock.useItemOn: FAIL): no row
+            } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.compat.minecolonies.graves.NamedGraveBlock")) {
+                KeyBlocks.drekkiGrave(rows, mc, p, hand, bh);   // Drekki Rancher's decorative named grave: Edit name
             } else if (Reflect.is(state.getBlock(), "dev.frosthaven.ranchercompanion.block.TombstoneBlock")) {
                 // Drekki Rancher's tombstone: its own data rows only (Pay Respects with flint and steel, Put out candle,
                 // Open), so the general flint and steel words ("Start fire") never take its place. A decorative one (crafted,

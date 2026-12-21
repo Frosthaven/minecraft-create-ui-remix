@@ -251,6 +251,15 @@ final class KeyBlocks {
         KeyRules.add(rows, "Open", "key.use");
     }
 
+    /** Drekki Rancher's decorative named grave (0.13.3, NamedGraveBlock.useWithoutItem): use opens its text window for its
+     *  placer, or for anyone the spot's claims let build there. The client cannot see claims: the row shows where
+     *  `NamedGraveBlockEntity.editHint(player)` says so (its placer; anyone able to build on a grave no one placed), never
+     *  on a guess. Sneaking with an item skips the block's use (vanilla): no row. */
+    static void drekkiGrave(List<KeyRules.Row> rows, Minecraft mc, LocalPlayer p, ItemStack hand, BlockHitResult bh) {
+        if (p.isSecondaryUseActive() && !(hand.isEmpty() && p.getOffhandItem().isEmpty())) return;
+        if (Reflect.bool(Reflect.call(mc.level.getBlockEntity(bh.getBlockPos()), "editHint", p))) KeyRules.add(rows, "Edit name", "key.use");
+    }
+
     /** Drekki Rancher's dye rule on its leather and trim blocks (hatchery, trough, mailbox, adventure board useItemOn): a
      *  dye of another color dyes it for its owner, an unowned one for anyone (true); another owner's fails (false: no
      *  row, no other use). Null when the hand holds no dye or the block has that color already (the click passes on). */
